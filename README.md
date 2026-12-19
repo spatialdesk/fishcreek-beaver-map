@@ -2,7 +2,7 @@
 
 An interactive before-and-after web map of one reach of Fish Creek, Calgary. It shows 10 changes mapped from summer aerial photos taken between 2022 and 2025, several of them driven by beavers.
 
-**Live map:** https://xyz-gis.github.io/fishcreek-beaver-map/
+**Live map:** https://spatialdesk.github.io/fishcreek-beaver-map/
 (Add `#tour` to the address to open the guided tour, or `#finding-3` to jump to a single finding.)
 
 ![Preview](thumb.png)
