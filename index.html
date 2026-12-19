@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fish Creek beaver change map</title>
+<meta name="claude:search" content="An interactive web map of one reach of Fish Creek in Calgary showing ten changes mapped from aerial photos between 2022 and 2025. Viewers swipe between two years of orthophotos, take a guided tour of the changes, open panels for findings, legend and layers, and click features for attribute popups. Styled like a standard GIS web map viewer with an action bar, side panel, zoom and home buttons, scale bar and swipe tool.">
+<meta name="description" content="Interactive before-and-after map of beaver-driven changes along Fish Creek, Calgary, 2022-2025.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="A dry side channel became a beaver pool | Fish Creek change map">
+<meta property="og:description" content="Swipe between 2022 and 2025 aerial photos and tour 10 mapped changes.">
+<meta property="og:url" content="https://xyz-gis.github.io/fishcreek-beaver-map/">
+<meta property="og:image" content="https://xyz-gis.github.io/fishcreek-beaver-map/thumb.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#2b2b2b);--bg2:light-dark(#f3f3f3,#353535);--ink:light-dark(#151515,#f3f3f3);--mut:light-dark(#6a6a6a,#bfbfbf);--line:light-dark(#dfdfdf,#454545);--blue:light-dark(#007ac2,#009af2);--hov:light-dark(#eaeaea,#404040)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Avenir Next","Nunito Sans",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 1px 4px #0002;z-index:10}
+header h1{font-size:16px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header span{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app{flex:1;display:flex;min-height:0}
+nav{width:48px;flex:none;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column}
+nav button{width:48px;height:48px;border:0;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center;border-left:3px solid transparent}
+nav button:hover{background:var(--hov);color:var(--ink)}
+nav button.on{color:var(--blue);border-left-color:var(--blue);background:var(--bg2)}
+nav button:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+#panel{width:320px;flex:none;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#panel[hidden]{display:none}
+.ph{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.ph button{width:44px;height:44px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:20px}
+.pb{overflow:auto;flex:1}
+.sec{padding:12px 16px;border-bottom:1px solid var(--line)}
+.sec h3{font-size:12px;font-weight:600;color:var(--mut);margin:0 0 8px}
+ol{list-style:none;margin:0;padding:0}
+li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;width:100%;padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer;min-height:44px}
+li button:hover{background:var(--hov)}li button.on{background:var(--bg2);box-shadow:inset 3px 0 var(--blue)}
+.n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:12px;margin-top:1px}
+.t{font-weight:600;line-height:1.3}.m{font-size:12.5px;color:var(--mut);margin-top:2px}
+.leg{display:flex;align-items:center;gap:10px;padding:5px 0}
+.sw{width:22px;height:14px;flex:none;border-radius:2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}
+select{font:inherit;font-size:16px;min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink)}
+.chk{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}.chk input{width:18px;height:18px;accent-color:var(--blue)}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kp div{background:var(--bg2);padding:8px 10px}.kp b{display:block;font-size:20px;color:var(--blue);line-height:1.2}.kp span{font-size:12px;color:var(--mut)}
+p{margin:0 0 8px}
+#mapwrap{position:relative;flex:1;min-width:0}
+#map{position:absolute;inset:0;background:#1e1e1e}
+.ctl{position:absolute;top:15px;left:15px;z-index:600;display:flex;flex-direction:column;box-shadow:0 1px 2px #0000004d}
+.ctl button{width:32px;height:32px;border:0;border-bottom:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:grid;place-items:center;font-size:18px}
+.ctl button:last-child{border-bottom:0}.ctl button:hover{background:var(--hov)}
+.ctl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+#swipe{position:absolute;top:0;bottom:0;width:0;z-index:500;pointer-events:none}
+#swipe::before{content:"";position:absolute;top:0;bottom:0;left:-2px;width:4px;background:var(--bg);box-shadow:0 0 3px #0008}
+#handle{position:absolute;top:50%;left:-16px;width:32px;height:48px;margin-top:-24px;background:var(--bg);color:var(--ink);display:grid;place-items:center;pointer-events:auto;cursor:ew-resize;box-shadow:0 1px 3px #0008;touch-action:none;user-select:none;font-size:14px;font-weight:700}
+.ylab{position:absolute;top:15px;z-index:501;background:var(--bg);color:var(--ink);font-weight:600;padding:4px 10px;box-shadow:0 1px 2px #0000004d;pointer-events:none}
+#ylL{left:62px}#ylR{right:15px}
+.attr{position:absolute;left:0;right:0;bottom:0;z-index:600;height:20px;background:light-dark(#ffffffcc,#2b2b2bcc);font-size:11px;color:var(--mut);padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leaflet-bottom.leaflet-left{bottom:22px}
+.leaflet-control-scale-line{background:#ffffffcc;border-color:#323232;color:#323232;font-family:inherit}
+.leaflet-popup-content-wrapper{border-radius:0;padding:0;background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0006}
+.leaflet-popup-tip{background:var(--bg)}
+.leaflet-popup-content{margin:0;width:300px!important;font:14px/1.4 "Avenir Next","Nunito Sans",system-ui,sans-serif}
+.pp h4{margin:0;padding:12px 36px 10px 14px;font-size:15px;font-weight:600;border-bottom:1px solid var(--line)}
+.pp table{width:100%;border-collapse:collapse;font-size:13px}
+.pp th,.pp td{text-align:left;vertical-align:top;padding:6px 14px;border-bottom:1px solid var(--line)}
+.pp th{color:var(--mut);font-weight:600;width:42%}
+.pp tr:nth-child(odd){background:var(--bg2)}
+.leaflet-container a.leaflet-popup-close-button{top:8px;right:6px;color:var(--mut)}
+.pin{background:none;border:0}
+.tour{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:650;width:min(440px,calc(100% - 24px));background:var(--bg);box-shadow:0 2px 10px #0006;padding:12px 14px;border-top:3px solid var(--blue)}
+.tour[hidden]{display:none}
+.tour .k{font-size:12px;color:var(--mut);font-weight:600}
+.tour h4{margin:2px 0 4px;font-size:16px;line-height:1.3}
+.tour p{margin:0 0 10px;color:var(--mut);font-size:13px}
+.tour .b{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tour .b button{min-height:40px;padding:0 16px;font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--blue);background:none;color:var(--blue)}
+.tour .b button.pri{background:var(--blue);color:#fff}
+.tour .b button.x{margin-left:auto;border:0;color:var(--mut);padding:0 6px}
+.pin.sel div{box-shadow:0 0 0 3px #00ffff,0 0 8px #00ffff}
+.lnk{border:0;background:none;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;min-height:36px;padding:0}
+.pp .zt{margin:12px 14px}.pp .zt button{border:1px solid var(--blue);background:none;color:var(--blue);font:inherit;font-weight:600;min-height:36px;padding:0 14px;cursor:pointer}
+.pp .zt button:hover{background:var(--blue);color:#fff}
+.pin div{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;border:2px solid #fff;box-shadow:0 1px 3px #0009;font-family:"Nunito Sans",sans-serif}
+@media(max-width:760px){.tour{bottom:52px}header span{display:none}#panel{position:absolute;left:48px;top:48px;bottom:0;z-index:700;width:min(320px,calc(100vw - 48px));box-shadow:2px 0 8px #0004}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Fish Creek beaver change map</h1>
+  <span>Changes mapped from aerial photos, 2022–2025</span>
+</header>
+<div class="app">
+  <nav aria-label="Panels">
+    <button data-p="find" title="Findings" aria-label="Findings"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button data-p="legend" title="Legend" aria-label="Legend"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><path d="M14 7h6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 17h6"/></svg></button>
+    <button data-p="layers" title="Layers and swipe" aria-label="Layers and swipe"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg></button>
+    <button data-p="about" title="About" aria-label="About"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+  </nav>
+  <section id="panel" aria-live="polite">
+    <div class="ph"><span id="ptitle">Findings</span><button id="pclose" aria-label="Close panel">×</button></div>
+    <div class="pb">
+      <div data-v="find">
+        <ol id="list"></ol>
+        <div class="sec"><h3>No change found</h3><ul id="stable" style="margin:0;padding-left:18px;color:var(--mut)"></ul></div>
+      </div>
+      <div data-v="detail" hidden><div id="detail" class="pp"></div><div class="sec"><button id="back" class="lnk">‹ Back to all findings</button></div></div>
+      <div data-v="legend" hidden><div class="sec" id="legend"></div></div>
+      <div data-v="layers" hidden>
+        <div class="sec"><h3>Swipe</h3>
+          <div class="row"><label for="selL">Left (leading) layer</label><select id="selL"></select></div>
+          <div class="row"><label for="selR">Right (trailing) layer</label><select id="selR"></select></div>
+          <p style="color:var(--mut);font-size:12.5px;margin-top:6px">Drag the handle on the map to move the divider.</p>
+        </div>
+        <div class="sec"><h3>Operational layers</h3>
+          <label class="chk"><input type="checkbox" id="showF" checked> Change findings (10)</label>
+        </div>
+      </div>
+      <div data-v="about" hidden>
+        <div class="sec"><div class="kp">
+          <div><b>10</b><span>changes mapped</span></div><div><b>~750 m²</b><span>channel re-watered</span></div>
+          <div><b>~550 m²</b><span>trees cut</span></div><div><b>~1,360 m²</b><span>new open water</span></div></div></div>
+        <div class="sec"><h3>Summary</h3><p>Along this reach of Fish Creek, a side channel that was dry in 2022 held open water by 2025, behind what looks like a beaver dam. A stand of shoreline trees was cut down, an old oxbow filled with water and a gravel bar grew over with shrubs.</p></div>
+        <div class="sec"><h3>Method</h3><p>Year-by-year photo-interpretation of 25 cm orthophotos in QGIS and Python/GDAL. Positions are accurate to about ±3–5 m. Dam locations are probable and still need a field check. Notes that mention 2026 come from a later image that is not shown on this map.</p></div>
+        <div class="sec"><h3>Sources</h3><p>Orthophotos: City of Calgary, 2022–2025.</p></div>
+      </div>
+    </div>
+  </section>
+  <div id="mapwrap">
+    <div id="map" aria-label="Map of the creek reach"></div>
+    <div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="home" aria-label="Default map view"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M6 10v10h12V10"/></svg></button></div>
+    <div id="swipe"><div id="handle" role="slider" tabindex="0" aria-label="Swipe between years: drag or use arrow keys" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">⋮⋮</div></div>
+    <div class="ylab" id="ylL">2022</div><div class="ylab" id="ylR">2025</div>
+    <div id="tour" class="tour"></div>
+    <div class="attr">City of Calgary orthophotos 2022–2025 | Change interpretation: photo-interpreted, ±3–5 m</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const DATA = {"aoi": [-340, -150, 250, 160], "years": [2022, 2023, 2024, 2025], "features": [{"id": 1, "theme": "Water / beaver", "name": "Side channel re-watered behind probable beaver dam", "years": "Dry/overgrown bed 2022-2023; water 2024; full open water 2025-2026", "conf": "High (water change); dam probable", "size": "~751 m\u00b2", "geom": "line", "coords": [[-160, 72], [-140, 72], [-120, 67], [-105, 62], [-90, 57], [-75, 54]], "buffer": 4, "zoom": [-200, -10, 10, 120]}, {"id": 2, "theme": "Beaver structure", "name": "Probable beaver dam at side-channel outlet", "years": "Pool held 2025-2026", "conf": "Probable - field verify", "size": "", "geom": "point", "coords": [-73, 54], "buffer": 0, "zoom": [-115, -25, 30, 95]}, {"id": 3, "theme": "Canopy loss", "name": "Tree clump cut down on adjacent pond's north shore", "years": "Intact 2022-2023; dying 2024; stripped stems & felled logs 2025; shrub regrowth 2026", "conf": "High (canopy loss); beaver cutting likely", "size": "~547 m\u00b2", "geom": "polygon", "coords": [[-236, -104], [-222, -102], [-206, -106], [-203, -115], [-210, -122], [-226, -123], [-236, -116]], "buffer": 0, "zoom": [-260, -170, -140, -80]}, {"id": 4, "theme": "Beaver structure", "name": "New channel-spanning log / possible low dam on main creek", "years": "Not in 2025 photo; seen in a later 2026 image (not shown here)", "conf": "Possible - field verify", "size": "", "geom": "point", "coords": [-58, -37], "buffer": 0, "zoom": [-80, 0, -110, -10]}, {"id": 5, "theme": "Woody debris", "name": "Felled-tree debris jam on east bank (log spanned channel in 2024)", "years": "Present 2022-2026", "conf": "High (debris); beaver origin possible", "size": "", "geom": "point", "coords": [-40, -84], "buffer": 0, "zoom": [-80, 0, -110, -10]}, {"id": 6, "theme": "Water", "name": "North-west oxbow holding open water", "years": "Mostly vegetated 2022; open water 2023-2026, longest 2025", "conf": "High (water change); cause unconfirmed", "size": "~1,362 m\u00b2", "geom": "line", "coords": [[-320, 150], [-306, 135], [-292, 118], [-276, 102], [-258, 91]], "buffer": 7, "zoom": [-340, -170, 70, 160]}, {"id": 7, "theme": "Water", "name": "Small pothole filled with water", "years": "Dry with bare rim 2022; water 2023-2026", "conf": "High", "size": "", "geom": "point", "coords": [-200, 89], "buffer": 0, "zoom": [-340, -170, 70, 160]}, {"id": 8, "theme": "Canopy gain / deposition", "name": "Gravel bar colonised by willow & shrubs (channel narrowing)", "years": "Bare bar 2022; partly vegetated 2024; vegetated 2025-2026", "conf": "High", "size": "~2,096 m\u00b2", "geom": "polygon", "coords": [[62, -18], [78, -38], [96, -66], [114, -94], [132, -122], [142, -142], [130, -146], [116, -124], [98, -96], [80, -68], [62, -42], [52, -24]], "buffer": 0, "zoom": [40, 200, -150, 0]}, {"id": 9, "theme": "Erosion", "name": "Active eroding cut-slope with gully network", "years": "Bare & gullied in all years; no edge retreat beyond +/-3 m detected", "conf": "High (active erosion); change not measurable", "size": "~3,590 m\u00b2", "geom": "polygon", "coords": [[-5, 95], [20, 92], [45, 88], [70, 75], [72, 55], [55, 35], [45, 22], [32, 22], [18, 45], [0, 70], [-10, 85]], "buffer": 0, "zoom": [-15, 75, 10, 115]}, {"id": 10, "theme": "Canopy loss", "name": "Scattered felled trunks in the central woodland", "years": "More downed trunks visible 2024-2026; no gap > ~50 m2", "conf": "Moderate", "size": "", "geom": "point", "coords": [15, -5], "buffer": 0, "zoom": [-35, 75, -110, 40]}], "stable": ["Outer (north) bank of the west loop: no measurable retreat 2022-2026", "Main channel alignment through both loops: no avulsion or cut-off", "Mature conifer/aspen canopy in the central woodland: no clearing (2026 colour change is autumn leaf colour)"]};
+const COL = {"Water / beaver":"#1f78b4","Beaver structure":"#e8251a","Canopy loss":"#ff7a2f","Woody debris":"#a0522d","Water":"#3aa8e8","Canopy gain / deposition":"#2e9e4f","Erosion":"#e06c9f"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const [X0,Y0,X1,Y1] = DATA.aoi, B = [[Y0,X0],[Y1,X1]];
+const map = L.map("map",{crs:L.CRS.Simple,minZoom:-2,maxZoom:4,zoomSnap:0.25,zoomAnimation:false,attributionControl:false,zoomControl:false,maxBounds:[[Y0-80,X0-80],[Y1+80,X1+80]]});
+const home = () => map.setView([(Y0+Y1)/2,(X0+X1)/2], map.getBoundsZoom(B,true));
+home();
+L.control.scale({imperial:false,position:"bottomleft"}).addTo(map);
+$("zin").onclick = () => map.zoomIn(0.5); $("zout").onclick = () => map.zoomOut(0.5); $("home").onclick = home;
+
+const img = {};
+for (const y of DATA.years) img[y] = L.imageOverlay("img/ortho_"+y+".jpg", B);
+let yL = 2022, yR = 2025, frac = 0.5;
+const wrap = $("mapwrap"), swipe = $("swipe"), handle = $("handle");
+function setYears(){
+  for (const y of DATA.years) map.removeLayer(img[y]);
+  img[yR].addTo(map); if (yL !== yR) {img[yL].addTo(map); img[yL].bringToFront();}
+  $("ylL").textContent = yL; $("ylR").textContent = yR; clip();
+}
+function clip(){
+  const x = wrap.clientWidth*frac;
+  swipe.style.left = x+"px"; handle.setAttribute("aria-valuenow", Math.round(frac*100));
+  const el = img[yL].getElement(); if (!el) return;
+  const left = map.latLngToContainerPoint([Y1,X0]).x;
+  el.style.clipPath = "inset(0 "+Math.max(0, el.clientWidth-(x-left))+"px 0 0)";
+}
+map.on("move zoom resize viewreset", clip);
+for (const y of DATA.years) img[y].on("load", clip);
+let drag = false;
+handle.addEventListener("pointerdown", e => {drag = true; handle.setPointerCapture(e.pointerId); e.stopPropagation();});
+handle.addEventListener("pointermove", e => {if (!drag) return; const r = wrap.getBoundingClientRect(); frac = Math.min(.98, Math.max(.02,(e.clientX-r.left)/r.width)); clip();});
+handle.addEventListener("pointerup", () => drag = false);
+handle.addEventListener("keydown", e => {if (e.key==="ArrowLeft") frac = Math.max(.02,frac-.05); else if (e.key==="ArrowRight") frac = Math.min(.98,frac+.05); else return; e.preventDefault(); clip();});
+L.DomEvent.disableClickPropagation(handle);
+
+const selL = $("selL"), selR = $("selR");
+selL.innerHTML = selR.innerHTML = DATA.years.map(y => "<option>"+y+"</option>").join("");
+selL.value = yL; selR.value = yR;
+selL.onchange = () => {yL = +selL.value; setYears();};
+selR.onchange = () => {yR = +selR.value; setYears();};
+
+const fl = L.layerGroup().addTo(map), byId = {};
+for (const f of DATA.features) {
+  const c = COL[f.theme] || "#fff", ll = p => [p[1],p[0]];
+  const rows = [["Type",f.theme],["Size",f.size||"—"],["When",f.years],["Confidence",f.conf]];
+  const pop = '<h4>'+f.id+'. '+esc(f.name)+'</h4><table>'+rows.map(r => "<tr><th>"+r[0]+"</th><td>"+esc(r[1])+"</td></tr>").join("")+'</table><div class="zt"><button id="zto">Zoom to</button></div>';
+  let shape, at;
+  if (f.geom === "point") at = ll(f.coords);
+  else if (f.geom === "line") {shape = L.polyline(f.coords.map(ll),{color:c,weight:4,dashArray:"8 6"}); at = ll(f.coords[Math.floor(f.coords.length/2)]);}
+  else {shape = L.polygon(f.coords.map(ll),{color:c,weight:2,fillOpacity:.15}); const n = f.coords.length; at = [f.coords.reduce((s,p)=>s+p[1],0)/n, f.coords.reduce((s,p)=>s+p[0],0)/n];}
+  const pin = L.marker(at,{icon:L.divIcon({className:"pin",html:'<div style="background:'+c+'">'+f.id+'</div>',iconSize:[24,24],iconAnchor:[12,12]}),title:f.name});
+  if (shape) {shape.on("click",()=>detail(f.id)); fl.addLayer(shape);}
+  fl.addLayer(pin); byId[f.id] = {f, pin, pop};
+  pin.on("click", () => detail(f.id));
+}
+$("showF").onchange = e => e.target.checked ? fl.addTo(map) : map.removeLayer(fl);
+
+const list = $("list");
+list.innerHTML = DATA.features.map(f => '<li><button data-id="'+f.id+'"><span class="n" style="background:'+(COL[f.theme]||"#888")+'">'+f.id+'</span><span><span class="t">'+esc(f.name)+'</span><div class="m">'+esc(f.years)+(f.size?" · "+esc(f.size):"")+'</div></span></button></li>').join("");
+let sel = null;
+function zoomTo(id){ const [a0,a1,b0,b1] = byId[id].f.zoom; map.fitBounds([[b0,a0],[b1,a1]]); }
+const mobile = () => innerWidth <= 760;
+function detail(id, quiet){
+  if (sel) byId[sel].pin.getElement()?.classList.remove("sel");
+  sel = id; byId[id].pin.getElement()?.classList.add("sel");
+  for (const b of list.querySelectorAll("button")) b.classList.toggle("on", +b.dataset.id === id);
+  $("detail").innerHTML = byId[id].pop; $("zto").onclick = () => {zoomTo(id); if (mobile()) show(null);};
+  try { history.replaceState(null, "", "#finding-" + id); } catch (e) {}
+  if (!(quiet && mobile())) show("detail");
+}
+
+// guided tour - story order
+const ORDER = [1, 2, 3, 6, 7, 8, 4, 5, 9, 10].filter(i => byId[i]);
+const tour = $("tour");
+let step = -1;
+function welcome(){
+  step = -1;
+  tour.innerHTML = '<div class="k">Fish Creek, Calgary · 2022 vs 2025</div><h4>Drag the ⋮⋮ handle to compare years</h4><p>Or take a guided tour of the ' + ORDER.length + ' changes beavers and the creek made.</p><div class="b"><button class="pri" id="tgo">Start tour</button><button class="x" id="tx" aria-label="Close">✕</button></div>';
+  $("tgo").onclick = () => go(0); $("tx").onclick = () => tour.hidden = true;
+  tour.hidden = false;
+}
+function go(i){
+  step = i; const id = ORDER[i], f = byId[id].f;
+  frac = 0.5; zoomTo(id); detail(id, true);
+  tour.innerHTML = '<div class="k">Stop ' + (i + 1) + ' of ' + ORDER.length + ' · ' + esc(f.theme) + '</div><h4>' + esc(f.name) + '</h4><p>' + esc(f.years) + (f.size ? ' · ' + esc(f.size) : '') + '</p><div class="b">' +
+    (i > 0 ? '<button id="tb">Back</button>' : '') + (i < ORDER.length - 1 ? '<button class="pri" id="tn">Next</button>' : '<button class="pri" id="te">Finish</button>') + '<button class="x" id="tx" aria-label="Close tour">✕</button></div>';
+  if ($("tb")) $("tb").onclick = () => go(i - 1);
+  if ($("tn")) $("tn").onclick = () => go(i + 1);
+  if ($("te")) $("te").onclick = () => {home(); tour.hidden = true; show(mobile() ? null : "find");};
+  $("tx").onclick = () => tour.hidden = true;
+  tour.hidden = false; clip();
+}
+addEventListener("keydown", e => {
+  if (tour.hidden || step < 0 || e.target.closest("select,input")) return;
+  if (e.key === "PageDown" && step < ORDER.length - 1) go(step + 1);
+  if (e.key === "PageUp" && step > 0) go(step - 1);
+});
+function route(){
+  const h = location.hash.slice(1), m = /^finding-(\d+)$/.exec(h);
+  if (m && byId[+m[1]]) { const i = ORDER.indexOf(+m[1]); i >= 0 ? go(i) : (zoomTo(+m[1]), detail(+m[1])); }
+  else if (h === "tour") go(0);
+}
+addEventListener("hashchange", route);
+list.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  zoomTo(+b.dataset.id); detail(+b.dataset.id);
+});
+$("back").onclick = () => show("find");
+$("stable").innerHTML = DATA.stable.map(s => "<li>"+esc(s)+"</li>").join("");
+const used = [...new Set(DATA.features.map(f => f.theme))];
+$("legend").innerHTML = '<h3>Change findings</h3>' + used.map(t => '<div class="leg"><span class="sw" style="background:'+COL[t]+'"></span>'+esc(t)+'</div>').join("") +
+  '<h3 style="margin-top:12px">Imagery</h3><div class="leg"><span class="sw" style="background:linear-gradient(90deg,#4a6b3c,#7a8f5a)"></span>Orthophoto, 25 cm (left and right years)</div>';
+
+const panel = $("panel"), names = {find:"Findings",detail:"Feature details",legend:"Legend",layers:"Layers and swipe",about:"About"};
+let cur = null;
+function show(p){
+  cur = p; panel.hidden = !p;
+  for (const b of document.querySelectorAll("nav button")) {const on = b.dataset.p === p || (p === "detail" && b.dataset.p === "find"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);}
+  if (p) {$("ptitle").textContent = names[p]; for (const v of document.querySelectorAll("[data-v]")) v.hidden = v.dataset.v !== p;}
+  setTimeout(() => {map.invalidateSize(); clip();}, 0);
+}
+document.querySelector("nav").addEventListener("click", e => {const b = e.target.closest("button"); if (b) show(cur === b.dataset.p || (cur === "detail" && b.dataset.p === "find") ? null : b.dataset.p);});
+$("pclose").onclick = () => show(null);
+addEventListener("resize", clip);
+show(mobile() ? null : "find");
+setYears();
+welcome();
+route();
+}
+</script>
+</body>
+</html>
